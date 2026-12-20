@@ -29,13 +29,16 @@ on:
         required: false
 
 env:
+  # renovate: datasource=github-releases depName=goharbor/harbor
   HARBOR_VERSION: v2.13.2
+  # renovate: datasource=docker depName=sonatype/nexus3
   NEXUS_VERSION: 3.47.1
-  DISTRIBUTION_VERSION: 3.0.0
+  # renovate: datasource=docker depName=registry
+  DISTRIBUTION_VERSION: 3.1.4
 
 jobs:
   run:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -93,9 +96,7 @@ jobs:
         if: inputs.type == 'local'
         env:
           ID: ${{ inputs.id }}
-        run: |
-          sudo -E bash ./.github/e2e/${ID}/install.sh
-          sudo chown $(id -u):$(id -g) -R ~/.docker
+        run: bash "./.github/e2e/${ID}/install.sh"
       -
         name: Docker meta
         id: meta
@@ -108,10 +109,10 @@ jobs:
             type=raw,gh-runid-${{ github.run_id }}
       -
         name: Set up QEMU
-        uses: docker/setup-qemu-action@1f40c72289eff860ee54a304f1438e3cff362e0a # v4.3.0
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       -
         name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: ${{ matrix.buildx_version }}
           buildkitd-config: /tmp/buildkitd.toml
@@ -122,14 +123,14 @@ jobs:
       -
         name: Configure AWS credentials
         if: inputs.provider == 'aws'
-        uses: aws-actions/configure-aws-credentials@cbe3b392738ccf3f987d68400dafcf4b0624a56c # v6.2.4
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::175142243308:role/official_gha_cicd
           aws-region: us-east-1
       -
         name: Login to Registry
         if: github.event_name != 'pull_request' && (inputs.type == 'remote' || inputs.provider == 'aws' || env.REGISTRY_USER != '')
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         env:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ inputs.provider == 'dockerhub' && vars.DOCKERHUB_OIDC_CONNECTIONID || '' }}
         with:
